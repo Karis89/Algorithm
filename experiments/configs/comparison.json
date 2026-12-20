@@ -1,0 +1,14 @@
+{
+  "common": {
+    "image": "data/samples/six.ppm", "matcher": "fusion", "lambda": 0.5,
+    "rows": 2, "cols": 3, "shuffle-seed": 17, "mutation": 0,
+    "population": 40, "generations": 50, "time-limit": 5,
+    "seeds": [11, 23, 37, 53, 71]
+  },
+  "jobs": [
+    {"solver": "greedy", "seeds": [11]},
+    {"solver": "multi-greedy"},
+    {"solver": "ga"},
+    {"solver": "region-ga"}
+  ]
+}

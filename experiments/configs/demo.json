@@ -1,0 +1,9 @@
+{
+  "common": {"solver": "demo", "rows": 2, "cols": 3, "shuffle-seed": 17},
+  "jobs": [
+    {"fixture": "easy"},
+    {"fixture": "normal"},
+    {"fixture": "hard"},
+    {"fixture": "flat"}
+  ]
+}

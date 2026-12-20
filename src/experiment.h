@@ -1,0 +1,12 @@
+#pragma once
+#include "core/solver.h"
+
+struct Options {
+    jigsaw::SolverConfig config;
+    std::string image, fixture, matcher, solver = "demo";
+    std::string output = "results/demo";
+    std::uint32_t shuffle_seed = 17;
+    double lambda = 0.5;
+};
+
+void run_experiment(const Options& options);

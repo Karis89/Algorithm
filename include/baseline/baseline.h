@@ -1,0 +1,8 @@
+#pragma once
+#include "core/solver.h"
+
+namespace jigsaw {
+Solution solve_exhaustive(const CostMatrix& cost, const SolverConfig& config);
+Solution solve_greedy(const CostMatrix& cost, const SolverConfig& config);
+Solution solve_multi_greedy(const CostMatrix& cost, const SolverConfig& config);
+}
