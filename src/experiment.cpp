@@ -26,6 +26,7 @@ Solution solve(const CostMatrix& cost, const SolverConfig& c, const std::string&
         if (cost.size() > 9) throw std::invalid_argument("Exhaustive demo limited to 9 pieces");
         return solve_exhaustive(cost, c);
     }
+    if (name == "graph") return solve_graph(cost, c);
     if (name == "greedy") return solve_greedy(cost, c);
     if (name == "multi-greedy") return solve_multi_greedy(cost, c);
     if (name == "ga") return solve_genetic(cost, c);

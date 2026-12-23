@@ -20,10 +20,12 @@ struct Snapshot {
     Layout best; // 历史最优，便于离线回放
 };
 
+struct Merge { int a,b,direction; };
 struct Solution {
     Layout layout;
     std::vector<Snapshot> history;
     bool timed_out = false;
+    std::vector<Merge> merges;
     // 总代价交给公共函数计算，避免旧缓存与布局不一致。
 };
 

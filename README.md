@@ -1,6 +1,6 @@
 # JigsawSolver · 智能拼图还原
 
-三人共用的 C++17 课程设计起点。**现在能编译、跑模拟数据、独立评分和回放。真正的边缘匹配、贪心和遗传搜索留给 A、B、C 同学。** 在算法实现前，请勿把 demo 数值作为项目实验结果。
+三人共用的 C++17 课程设计起点。**现在能编译、跑模拟数据、独立评分和回放。B 已实现穷举、单起点与多起点贪心、图合并初拼。边缘匹配和遗传搜索仍待接入。** 在算法实现前，请勿把 demo 数值作为项目实验结果。
 
 | 我负责 | 从这里动手 | 第一项可以检查的结果 |
 |---|---|---|
@@ -23,7 +23,7 @@ python experiments/visualize.py results/first
 
 用浏览器打开 `results/first/replay.html`。初始输出和打乱图相同，拖到最后一帧才显示参考原图。程序拒绝覆盖已有结果，重跑请用新目录，例如 `--out results/second`。Linux/macOS 去掉 .exe。若 MinGW 的程序找不到运行库，检查编译器 bin 目录是否在 PATH 中。
 
-初始 CTest 有 6 组。core、evaluation 和 smoke 应通过。matching、baseline、genetic 各有待实现函数，显示 Skipped。测试程序遇到占位异常会继续检查同组其他函数，全部实现后才转为通过。**Skipped 不算算法通过**，用 `ctest --preset dev -V` 查看 TODO；断言失败或其他异常会使测试失败。
+初始 CTest 有 6 组。core、evaluation、baseline 和 smoke 应通过。matching、genetic 各有待实现函数，显示 Skipped。测试程序遇到占位异常会继续检查同组其他函数，全部实现后才转为通过。**Skipped 不算算法通过**，用 `ctest --preset dev -V` 查看 TODO；断言失败或其他异常会使测试失败。
 
 ### 各组独立开发
 
@@ -58,7 +58,8 @@ ctest --test-dir build/vs -C Debug --output-on-failure
 命令行默认 2 行 3 列。用 `--grid 10` 设置正方形，或用 `--rows 2 --cols 3`。使用 `--fixture` 时无需 A，使用 `--image` 时必须先实现所选匹配器。A 写好后也可以用 demo 验证像素读入和计分。
 
 ```powershell
-# B 完成贪心后，独立使用模拟矩阵
+# B 用模拟矩阵独立检查图合并与贪心。20 × 20 的 easy 应得到总代价 760，exact=1。
+./build/dev/bin/JigsawSolver.exe --fixture easy --grid 20 --solver graph --out results/b-graph
 ./build/dev/bin/JigsawSolver.exe --fixture easy --solver greedy --out results/b1
 # C 完成普通 GA 后，不依赖 B
 ./build/dev/bin/JigsawSolver.exe --fixture hard --grid 5 --solver ga --seed 23 --out results/c1

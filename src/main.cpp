@@ -9,12 +9,12 @@ void help() {
   --fixture easy|normal|hard|flat   synthetic costs (default easy)
   --image FILE.ppm                 real pixels, overrides default fixture
   --matcher ssd|gradient|fusion     image only (default ssd)
-  --solver demo|exhaustive|greedy|multi-greedy|ga|region-ga
+  --solver demo|exhaustive|greedy|multi-greedy|graph|ga|region-ga
   --rows 2 --cols 3                or --grid N for square puzzles
   --shuffle-seed 17 --seed 42      data seed and independent solver seed
   --population 40 --generations 50 --mutation 0.05 --lambda 0.5 --time-limit 5
   --out results/demo               choose an empty directory for each run
-Only demo is ready. It preserves input order. Algorithms are student TODOs.
+Module B is enabled. Use --fixture easy --grid 20 --solver graph for a self-test.
 )";
 }
 
