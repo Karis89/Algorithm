@@ -35,8 +35,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     folder = parser.parse_args().folder
+    print(create_replay(folder))
+
+
+def create_replay(folder):
     metrics, = read(folder, "metrics.csv")
-    original = png(folder / "shuffled.ppm")
+    shuffled = png(folder / "shuffled.ppm")
     png(folder / "result.ppm")
     rows, cols = int(metrics["rows"]), int(metrics["cols"])
     frames = [["打乱后", list(range(rows * cols))]]
@@ -45,51 +49,109 @@ def main():
     layout = read(folder, "layout.csv")
     frames.append(["最终输出", [int(x["piece_id"]) for x in layout]])
     frames.append(["原图对照（仅评分）", [int(x["truth_id"]) for x in layout]])
+    solver = metrics["solver"]
+    method = {"exhaustive": "穷举搜索", "greedy": "单起点贪心", "multi-greedy": "多起点贪心",
+              "ga": "遗传算法", "region-ga": "区域遗传算法"}.get(solver, "布局回放")
+    matcher = {"ssd": "颜色差", "gradient": "梯度预测", "fusion": "颜色差与梯度预测"}.get(
+        metrics["matcher"], "图像匹配")
     message = {"demo": "演示模式 · 仅保留输入顺序", "fixture": "模拟代价 · 仅供调试",
-               "image": "图像输入 · 查看逐代最优布局"}[metrics["mode"]]
-    page = TEMPLATE.replace("@NOTE@", message).replace("@PIXELS@", original)
-    page = page.replace("@CONFIG@", json.dumps([rows, cols, frames], ensure_ascii=False))
+               "image": f"{matcher}  /  {method}"}[metrics["mode"]]
+    status = ("已超时，显示当前最佳布局" if metrics["timed_out"] == "1" else
+              "完整还原" if metrics["exact"] == "1" else "有错位")
+    stats = (f"{rows} 行 × {cols} 列　每块 {int(metrics['piece_size'])} 像素见方　"
+             f"位置准确率 {float(metrics['position_acc']):.1%}　"
+             f"邻接准确率 {float(metrics['neighbor_acc']):.1%}　{status}")
+    greedy = solver in ("greedy", "multi-greedy") and len(frames) == 3
+    page = TEMPLATE.replace("@NOTE@", message).replace("@STATS@", stats).replace("@PIXELS@", shuffled)
+    page = page.replace("@CONFIG@", json.dumps([rows, cols, frames, greedy], ensure_ascii=False))
     target = folder / "replay.html"
     target.write_text(page, encoding="utf-8")
-    print(target)
+    return target
 
 
 TEMPLATE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>拼图还原 · 布局回放</title>
 <style>
-body{margin:5vh auto;max-width:800px;padding:0 20px;background:#f3f6f6;color:#142f42;
-font:16px system-ui,"Microsoft YaHei",sans-serif}small{color:#006c69;letter-spacing:2px}
-h1{font-size:1.7rem}section{display:flex;gap:24px;flex-wrap:wrap}figure{flex:1 1 260px;margin:0}
-canvas{display:block;width:100%;image-rendering:pixelated;background:#fff}
-figcaption{padding:10px 0}input{accent-color:#006c69;width:100%;margin:24px 0}
-button{padding:8px 18px;background:#006c69;border:0;border-radius:5px;color:white;cursor:pointer}
-button:disabled{opacity:.45}footer{display:flex;justify-content:space-between;align-items:center}
+body{margin:4vh auto;max-width:900px;padding:0 20px 30px;background:#f6f7f4;color:#172c35;
+font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}small{font-weight:700;color:#006c69;letter-spacing:2px}
+h1{font-size:clamp(20px,4vw,28px);margin:4px 0}p{margin:5px 0 16px;color:#415761;font-size:15px}
+section{display:flex;gap:20px;flex-wrap:wrap}figure{flex:1 1 260px;margin:0}
+canvas{display:block;width:100%;background:#e0e6e4;border-radius:5px}
+figcaption{font-weight:600;margin:6px 0}input{accent-color:#006c69}
+#time{width:100%;margin:12px 0 16px}#hint{min-height:1.6em;margin:10px 0 2px}
+button{padding:8px 15px;background:#006c69;border:0;border-radius:5px;color:white;cursor:pointer;
+font:inherit;font-size:14px}button:disabled{opacity:.45}#truth,#result{background:#304a55}
+footer,aside{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+aside{justify-content:space-between;margin-top:14px}#index{margin-right:auto;font-variant-numeric:tabular-nums}
+label{font-size:14px;cursor:pointer}#wrongLabel{color:#a82e27}
 </style>
-<small>JIGSAW / 布局回放</small><h1>@NOTE@</h1>
-<section><figure><canvas id="input"></canvas><figcaption>输入布局</figcaption></figure>
-<figure><canvas id="output"></canvas><figcaption id="label"></figcaption></figure></section>
+<small>JIGSAW　/　拼图还原</small><h1>@NOTE@</h1><p>@STATS@</p>
+<section><figure><figcaption>打乱后的输入</figcaption><canvas id="input"></canvas></figure>
+<figure><figcaption id="label"></figcaption><canvas id="output"></canvas></figure></section>
+<aside><label><input id="ids" type="checkbox"> 显示乱序编号</label>
+<label id="wrongLabel"><input id="wrong" type="checkbox"> 红框标出最终错位</label></aside>
+<p id="hint" aria-live="polite"></p>
 <input id="time" type="range" aria-label="回放帧" min="0">
-<footer><button id="back">上一帧</button><span id="index"></span><button id="forward">下一帧</button></footer>
+<footer><button id="back">上一步</button><button id="forward">下一步</button>
+<button id="start">从头看</button><span id="index"></span>
+<button id="result">最终输出</button><button id="truth">对照原图</button></footer>
 <script>
-const [rows,cols,frames]=@CONFIG@;
+const [rows,cols,frames,greedy]=@CONFIG@;
 const el=id=>document.getElementById(id), pic=new Image(), bar=el('time');
-function draw(id, layout) {
-  const canvas=el(id), ctx=canvas.getContext('2d'), s=pic.width/cols;
-  canvas.width=pic.width; canvas.height=pic.height;
-  layout.forEach((p,i)=>ctx.drawImage(pic,p%cols*s,Math.floor(p/cols)*s,s,s,
-        i%cols*s,Math.floor(i/cols)*s,s,s));
+const result=frames[frames.length-2][1], truth=frames[frames.length-1][1];
+const last=greedy ? rows*cols : frames.length-2;
+function draw(id, layout, mark=false) {
+  const canvas=el(id), ctx=canvas.getContext('2d'), src=pic.width/cols;
+  const s=Math.max(1,Math.floor(1000/Math.max(rows,cols)));
+  canvas.width=cols*s; canvas.height=rows*s;
+  ctx.imageSmoothingEnabled=src>8;
+  layout.forEach((p,i)=>{
+    const x=i%cols*s, y=Math.floor(i/cols)*s;
+    ctx.drawImage(pic,p%cols*src,Math.floor(p/cols)*src,src,src,x,y,s,s);
+    if(el('ids').checked){
+      ctx.lineWidth=1; ctx.strokeStyle='#ffffffae'; ctx.strokeRect(x,y,s,s);
+      const f=Math.min(30,Math.floor(s*.32));
+      ctx.font='bold '+f+'px sans-serif';
+      ctx.fillStyle='#102832d9'; ctx.fillRect(x,y,ctx.measureText(p).width+f*.7,f*1.35);
+      ctx.fillStyle='white'; ctx.fillText(p,x+f*.35,y+f);
+    }
+    if(mark && p!==truth[i]){
+      const d=Math.min(7,s*.09);
+      ctx.strokeStyle='#ff483c'; ctx.lineWidth=d; ctx.strokeRect(x+d/2,y+d/2,s-d,s-d);
+    }
+  });
 }
 function update() {
   const i=Number(bar.value);
-  draw('output',frames[i][1]);
-  el('label').textContent=frames[i][0]; el('index').textContent=(i+1)+' / '+frames.length;
-  el('back').disabled=i===0; el('forward').disabled=i===frames.length-1;
+  let frame=frames[i], hint='编号按打乱后的顺序分配，求解器看不到原图。';
+  if(i===last+1){
+    frame=frames[frames.length-1];
+    hint='这是评分用的参考排列。点击“最终输出”可返回算法的结果。';
+  }else if(greedy && i>0){
+    const pos=i-1, sides=[];
+    if(pos%cols) sides.push('左边的 '+result[pos-1]+' 号');
+    if(pos>=cols) sides.push('上方的 '+result[pos-cols]+' 号');
+    hint=pos===0 ? '回放最终选中的起点。先把 '+result[0]+' 号放在左上角。' :
+      '第 '+i+' 步，与'+sides.join('、')+' 比较接缝，选出未用碎片中代价最低的 '+result[pos]+' 号。';
+    frame=[i===last ? '最终输出' : '已放入 '+i+' / '+last+' 块',result.slice(0,i)];
+  }
+  draw('output',frame[1],i===last && el('wrong').checked);
+  el('label').textContent=frame[0]; el('index').textContent=(i+1)+' / '+(last+2);
+  el('hint').textContent=hint;
+  el('back').disabled=i===0; el('forward').disabled=i===last+1;
+  el('wrong').disabled=i!==last;
 }
 pic.onload=()=>{
-  bar.max=frames.length-1; bar.value=frames.length-2; bar.oninput=update;
+  bar.max=last+1; bar.value=last; bar.oninput=update;
   el('back').onclick=()=>{bar.stepDown();update()};
   el('forward').onclick=()=>{bar.stepUp();update()};
+  el('start').onclick=()=>{bar.value=0;update()};
+  el('truth').onclick=()=>{bar.value=last+1;update()};
+  el('result').onclick=()=>{bar.value=last;update()};
+  el('ids').checked=pic.width/cols<=4;
+  el('ids').onchange=()=>{draw('input',frames[0][1]);update()};
+  el('wrong').onchange=update;
   draw('input',frames[0][1]); update();
 };
 pic.src='data:image/png;base64,@PIXELS@';

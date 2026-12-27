@@ -154,5 +154,12 @@ void run_experiment(const Options& o) {
 
     if (mode == "demo") std::cout << "DEMO: input order only; no search was run.\n";
     if (synthetic) std::cout << "FIXTURE: synthetic costs; exclude from real benchmarks.\n";
+    if (mode == "image") {
+        std::cout << "Grid " << c.rows << " x " << c.cols << ", tile "
+                  << sample.puzzle.piece_size << " x " << sample.puzzle.piece_size
+                  << ", cost=" << total << ", position=" << m.position_accuracy
+                  << ", neighbor=" << m.neighbor_accuracy << ", exact=" << m.exact
+                  << ", timed_out=" << result.timed_out << '\n';
+    }
     std::cout << "Saved " << dir.string() << " (mode=" << mode << ")\n";
 }

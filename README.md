@@ -1,6 +1,17 @@
 # JigsawSolver · 智能拼图还原
 
-三人共用的 C++17 课程设计。B 已实现穷举、单起点与多起点贪心、图合并初拼。C 已实现普通 GA、区域交叉、混合初始化与定向局部搜索。**A 的图像边缘匹配仍待接入。** demo 和 fixture 仅用于开发验证。
+**第一版已支持等大正方形、方向固定、无缺块的拼图。** 已实现从像素计算接缝代价、小图穷举、单起点和多起点贪心。同时支持图合并、普通 GA、区域交叉、混合初始化与定向局部搜索。请勿把 demo 或模拟代价作为图像实验结果。
+
+### 先看第一版
+
+在本目录打开 PowerShell，按 [中文分步教程](docs/第一版上手.md) 操作。本机可直接运行下面的第一条命令。第二条用于替换成自己的照片。
+
+```powershell
+python experiments/first.py --pieces
+python experiments/first.py "照片.jpg" --rows 5 --cols 4 --crop --pieces
+```
+
+程序会打印 HTML 回放的完整路径。`--crop` 允许居中裁边，省略它就要求完整保留原图范围。`--pieces` 另存乱序方块。Python 入口需要 Pillow，C++ 核心不依赖第三方图像库。用 `python experiments/build_first.py --test` 重新编译并验证基础版，输出到 `build/basic`。保留了原来的 CMake 路线，旧的 `build/dev` 缓存来自另一台机器。
 
 | 我负责 | 从这里动手 | 第一项可以检查的结果 |
 |---|---|---|
@@ -8,7 +19,7 @@
 | B · 基准求解和验证 | [baseline.cpp](src/baseline/baseline.cpp) · [测试](tests/test_baseline.cpp) | 枚举 720 种排列，easy 模拟矩阵的最小代价应为 7 |
 | C · 遗传搜索 | [genetic_solver.cpp](src/genetic/genetic_solver.cpp) · [测试](tests/test_genetic.cpp) | 每代都是合法排列，历史最优代价不增加 |
 
-## 第一次运行
+## 使用 CMake 验证项目骨架
 
 在含有本文件的目录打开 PowerShell。预设需要 CMake 3.21+、Ninja 和支持 C++17 的编译器（如 MinGW-w64 GCC）。不需要联网下载 C++ 库。Python 3.9+ 仅供辅助实验。
 
@@ -23,7 +34,7 @@ python experiments/visualize.py results/first
 
 用浏览器打开 `results/first/replay.html`。初始输出和打乱图相同，拖到最后一帧才显示参考原图。程序拒绝覆盖已有结果，重跑请用新目录，例如 `--out results/second`。Linux/macOS 去掉 .exe。若 MinGW 的程序找不到运行库，检查编译器 bin 目录是否在 PATH 中。
 
-CTest 有 6 组。core、evaluation、baseline、genetic 和 smoke 应通过。matching 仍有待实现函数，显示 Skipped。**Skipped 不算算法通过**，用 `ctest --preset dev -V` 查看 TODO。
+CTest 有 6 组。core、evaluation、matching、baseline、genetic 和 smoke 均应通过，无跳过项。
 
 ### 各组独立开发
 
@@ -53,9 +64,9 @@ ctest --test-dir build/vs -C Debug --output-on-failure
 ./build/vs/bin/Debug/JigsawSolver.exe --out results/vs-first
 ```
 
-## 换成自己实现的算法
+## 使用图像求解或模拟矩阵
 
-命令行默认 2 行 3 列。用 `--grid 10` 设置正方形，或用 `--rows 2 --cols 3`。使用 `--fixture` 时无需 A，使用 `--image` 时必须先实现所选匹配器。A 写好后也可以用 demo 验证像素读入和计分。
+命令行默认 2 行 3 列。用 `--grid 10` 设置正方形，或用 `--rows 2 --cols 3`。使用 `--fixture` 时采用模拟代价。用 `--image` 读图时记得明确选择求解器，直接运行 C++ 的默认 demo 只保留乱序。
 
 ```powershell
 # B 用模拟矩阵独立检查图合并与贪心。20 × 20 的 easy 应得到总代价 760，exact=1。
@@ -66,7 +77,7 @@ ctest --test-dir build/vs -C Debug --output-on-failure
 ./build/dev/bin/JigsawSolver.exe --fixture hard --grid 5 --solver region-ga --init mixed --local-search 1 --seed 11 --mutation 0 --out results/c2
 python experiments/visualize.py results/c2
 python experiments/plot_results.py results/c2
-# A、B 完成后，验证详细方案第 4 页
+# 用六块算例验证图像求解
 ./build/dev/bin/JigsawSolver.exe --image data/samples/six.ppm --matcher fusion --lambda 0.5 --solver exhaustive --out results/ab1
 ```
 
@@ -84,7 +95,7 @@ python experiments/run_experiments.py --exe build/release/bin/JigsawSolver.exe -
 python experiments/visualize.py results/batch-01/run-0001
 ```
 
-默认 [demo.json](experiments/configs/demo.json) 运行四组模拟代价。算法完成后用 `--config experiments/configs/comparison.json` 切换到六块联调样例，并另选输出目录。批处理保存配置、每次运行日志、status.csv 和汇总表 summary.csv。若有任务失败，脚本最终返回非零，失败项只在状态表中记录，正式报告须单独统计。不要只保留成功样本。
+默认 [demo.json](experiments/configs/demo.json) 运行四组模拟代价。`experiments/configs/comparison.json` 可用于六块图像上的贪心和遗传算法对照。批处理保存配置、每次运行日志、status.csv 和汇总表 summary.csv。若有任务失败，脚本最终返回非零，失败项只在状态表中记录，正式报告须单独统计。不要只保留成功样本。
 
 - `python experiments/plot_results.py 运行目录` 用已有的 GA 历史生成 convergence.svg。demo 没有迭代，脚本会说明原因。
 - `python experiments/visualize.py 运行目录` 生成两张 PNG 和独立 HTML 回放。回放读取布局记录，不重新跑算法。

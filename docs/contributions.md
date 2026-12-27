@@ -15,3 +15,5 @@
 | C | 待确认 | 待确认 | |
 
 贡献不能只看代码行数。共同核算算法设计、编码、验证、实验分析、写作和答辩准备。
+
+2026-12-20 第一版集成记录见 [上手教程](第一版上手.md) 和 [工具使用说明](references.md)。完成了方块方向检查、边缘评分、小图穷举、单起点和多起点贪心、运行脚本及回放。使用 `python experiments/build_first.py --test` 验证了 core、matching、baseline、evaluation 和 smoke。尚未分配个人贡献比例，待成员复核。
