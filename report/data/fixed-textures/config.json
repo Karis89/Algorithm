@@ -1,0 +1,322 @@
+{
+  "common": {
+    "seeds": [
+      42
+    ],
+    "shuffle-seed": 17,
+    "matcher": "fusion",
+    "lambda": 0.5,
+    "population": 40,
+    "generations": 50,
+    "mutation": 0.05,
+    "time-limit": 5
+  },
+  "jobs": [
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 10,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 10,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 10,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/bookshelves.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/brick_wall_001.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/clay_roof_tiles.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/herringbone_brick.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/painted_metal_shutter.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/patterned_brick_wall_02.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/rectangular_facade_tiles.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/sunflowers.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 20,
+      "solver": "multi-greedy"
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 20,
+      "solver": "graph"
+    },
+    {
+      "image": "results/repetition/windows.ppm",
+      "grid": 20,
+      "solver": "region-ga",
+      "init": "mixed",
+      "local-search": 1
+    }
+  ]
+}

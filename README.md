@@ -2,7 +2,9 @@
 
 **第一版已支持等大正方形、方向固定、无缺块的拼图。** 已实现从像素计算接缝代价、小图穷举、单起点和多起点贪心。同时支持图合并、普通 GA、区域交叉、混合初始化与定向局部搜索。请勿把 demo 或模拟代价作为图像实验结果。
 
-**制作 PPT**　[选图与演示数据](data/datasets.md) · [全部 12 张原图](data/datasets/repetition/) · [城市](data/datasets/repetition/city.jpg) · [砖石墙](data/datasets/repetition/patterned_brick_wall_02.jpg)
+**制作 PPT**　[旋转版对照图、回放与收敛曲线](demo/README.md) · [固定方向版选图及来源](data/datasets.md) · [全部 12 张原图](data/datasets/repetition/)
+
+**写报告**　[实验说明与统计口径](report/data/README.md) · [每组均值和标准差](report/data/overview.csv) · [B 与 B+C 成对结果](report/data/pairs.csv) · [砖石墙对比图](report/data/wall-comparison.svg)
 
 ### 旋转扩展
 
