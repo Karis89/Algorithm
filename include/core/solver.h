@@ -11,6 +11,7 @@ struct SolverConfig {
     double mutation_rate = 0.05;
     std::uint32_t seed = 42;
     double time_limit = 5.0; // 秒，只计算搜索
+    bool local_search = false; // 区域交叉后做一次定向交换
 };
 
 struct Snapshot {
@@ -18,6 +19,7 @@ struct Snapshot {
     double elapsed_ms;
     double mean_cost;
     Layout best; // 历史最优，便于离线回放
+    int evaluated = 0; // 本代已评价的个体数（含精英），超时可能不足一代
 };
 
 struct Merge { int a,b,direction; };

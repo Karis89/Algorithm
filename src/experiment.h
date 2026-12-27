@@ -4,6 +4,7 @@
 struct Options {
     jigsaw::SolverConfig config;
     std::string image, fixture, matcher, solver = "demo";
+    std::string init = "random";
     std::string output = "results/demo";
     std::uint32_t shuffle_seed = 17;
     double lambda = 0.5;

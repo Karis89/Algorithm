@@ -21,3 +21,21 @@ execute_process(COMMAND "${PROGRAM}" --grid 0 RESULT_VARIABLE status)
 if(NOT status EQUAL 1)
     message(FATAL_ERROR "Invalid grid must fail")
 endif()
+
+execute_process(COMMAND "${PROGRAM}" --fixture easy --grid 5 --solver region-ga
+    --init mixed --local-search 1 --generations 3 --mutation 0 --out "${dir}/mixed"
+    RESULT_VARIABLE status)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "Mixed initialization failed")
+endif()
+file(STRINGS "${dir}/mixed/metrics.csv" row REGEX "^fixture,.*region-ga,.*40,1,1,1,0,mixed,1$")
+file(STRINGS "${dir}/mixed/convergence.csv" frames REGEX "^[0-3],")
+list(LENGTH frames count)
+if(NOT row OR NOT count EQUAL 4)
+    message(FATAL_ERROR "Expected exact layout, 40 correct seams and generations 0..3")
+endif()
+execute_process(COMMAND "${PROGRAM}" --solver ga --init mixed --out "${dir}/bad"
+    RESULT_VARIABLE status)
+if(NOT status EQUAL 1)
+    message(FATAL_ERROR "Unsupported GA flags should fail")
+endif()

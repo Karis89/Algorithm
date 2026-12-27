@@ -13,8 +13,10 @@ void help() {
   --rows 2 --cols 3                or --grid N for square puzzles
   --shuffle-seed 17 --seed 42      data seed and independent solver seed
   --population 40 --generations 50 --mutation 0.05 --lambda 0.5 --time-limit 5
+  --init random|mixed              region-ga only: inject graph and greedy seeds
+  --local-search 0|1               region-ga only: one improving swap per child
   --out results/demo               choose an empty directory for each run
-Module B is enabled. Use --fixture easy --grid 20 --solver graph for a self-test.
+Try --fixture hard --grid 5 --solver region-ga --init mixed --local-search 1
 )";
 }
 
@@ -54,6 +56,11 @@ Options parse(int argc, char** argv) {
         else if (key == "--lambda") o.lambda = real(v);
         else if (key == "--time-limit") c.time_limit = real(v);
         else if (key == "--solver") o.solver = v;
+        else if (key == "--init") o.init = v;
+        else if (key == "--local-search") {
+            if (v != "0" && v != "1") throw std::invalid_argument("Expected --local-search 0 or 1");
+            c.local_search = v == "1";
+        }
         else if (key == "--image") o.image = v;
         else if (key == "--matcher") o.matcher = v;
         else if (key == "--fixture") o.fixture = v;
@@ -63,6 +70,10 @@ Options parse(int argc, char** argv) {
     if (keys.count("--grid") && (keys.count("--rows") || keys.count("--cols")))
         throw std::invalid_argument("Use --grid OR --rows/--cols");
     jigsaw::checked_count(c.rows, c.cols);
+    if (o.init != "random" && o.init != "mixed")
+        throw std::invalid_argument("Expected --init random or mixed");
+    if (o.solver != "region-ga" && (keys.count("--init") || keys.count("--local-search")))
+        throw std::invalid_argument("--init and --local-search require region-ga");
     if (c.time_limit <= 0 || c.mutation_rate < 0 || c.mutation_rate > 1 ||
         o.lambda < 0 || o.lambda > 1)
         throw std::invalid_argument("Expected positive time limit and probabilities in [0,1]");

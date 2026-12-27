@@ -21,7 +21,7 @@ CostMatrix + SolverConfig -> B 或 C -> Solution -> 统一计分 -> 输出与回
 - B 使用字典序穷举小图，另提供固定起点的单次贪心、多起点贪心和图合并。单次贪心第一块选乱序编号 0。CLI 将穷举限制在 9 块，直接调用仍应在算法内部检查。A 的代码没有写好时可用模拟表。
 - B 的 `--solver graph` 调用 `solve_graph(cost, config)`。先平衡候选权重，再用 2 × 2 方块验证相邻关系，扩展可靠区域并校正偏移。与原始图合并候选按输入代价择优。单行、单列或超过 1024 块只使用原始图合并。
 - `Solution.merges` 保存初拼合并步骤，方向 0、1、2、3 分别表示 b 在 a 的右、左、下、上。装箱和平移可能改变邻接，最终排列以 `Solution.layout` 为准。
-- C 先实现 `solve_genetic`，再实现 `solve_improved_genetic`。种群由排列组成，初始种群为空时自行生成。非空时检查每个布局，按约定补足种群。后续由主程序把 B 的输出作为 initial 参数传入，当前 CLI 尚未自动注入。独立测试里已经给出手动注入示例。若启用贪心初始化，计时应包含获取初始布局的开销。
+- C 的 `solve_genetic` 使用 OX，`solve_improved_genetic` 使用区域交叉。后者接受不超过种群规模的合法初始布局，缺额随机补足。只有 `region-ga` 支持 `--init random|mixed` 和 `--local-search 0|1`，默认随机初始化并关闭局部搜索。混合模式由主程序调用 B 的图合并与指定起点贪心，计入搜索预算。详见[算法说明](genetic.md)。
 - 入口 [experiment.cpp](../src/experiment.cpp) 集中选择算法。只有 core 是三个算法的共同依赖。添加求解方法时同步更新函数声明、调用入口、帮助、测试及本说明。
 
 ## 测试数据
@@ -39,9 +39,9 @@ CostMatrix + SolverConfig -> B 或 C -> Solution -> 统一计分 -> 输出与回
 
 | 文件 | 约定 |
 |---|---|
-| metrics.csv | 一行配置和结果。mode 为 demo、fixture、image 之一，demo 优先。prep_ms 含代价表生成与校验，search_ms 计求解调用，均不含读图、独立评分和写盘。 |
+| metrics.csv | 一行配置和结果。mode 为 demo、fixture、image 之一，demo 优先。prep_ms 含代价表生成与校验，search_ms 计求解调用，均不含读图、独立评分和写盘。init 和 local_search 区分初始化方式与局部搜索开关。 |
 | layout.csv | 每格的行、列、输出编号和真实编号。仅供事后核查与回放。 |
-| convergence.csv | 每个快照一行，layout 列为空格分隔的完整排列。没有历史时只有表头。 |
+| convergence.csv | 每个快照一行，第 0 代为初始种群。layout 列为空格分隔的完整排列。evaluated 是该代纳入均值的个体数（含精英），超时可能不足一代。没有历史时只有表头。 |
 | shuffled.ppm、result.ppm | 打乱图与算法最终输出，使用标准二进制 P6 格式。 |
 
 用 --shuffle-seed 控制输入，--seed 控制算法，--time-limit 单位秒，预留给求解器自行检查。跨标准库时随机分布实现可能不同。严谨复现应归档构建环境、输入图、配置、打乱图与独立真值表，不依赖种子跨平台完全一致。启动批处理时在项目根目录执行，配置键与 CLI 去掉前缀 -- 后一致。jobs 中字段会覆盖 common，seeds 展开成多次运行。

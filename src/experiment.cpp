@@ -3,11 +3,13 @@
 #include "evaluation/metrics.h"
 #include "genetic/genetic_solver.h"
 #include "matching/matcher.h"
+#include "core/adjacency.h"
 
 #include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <random>
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
@@ -21,7 +23,40 @@ CostMatrix match(const Puzzle& puzzle, const std::string& name, double lambda) {
     throw std::invalid_argument("Unknown matcher: " + name);
 }
 
-Solution solve(const CostMatrix& cost, const SolverConfig& c, const std::string& name) {
+// B 的初始化也消耗搜索预算。限定图合并和贪心的份额，为演化留出时间。
+Solution mixed_region(const CostMatrix& cost, const SolverConfig& cfg) {
+    Timer timer;
+    SolverConfig budget = cfg;
+    budget.time_limit = std::max(1e-12, cfg.time_limit * 0.4);
+    const double init_limit_ms = 0.5 * cfg.time_limit * 1000;
+    std::vector<Layout> initial;
+    initial.push_back(solve_graph(cost, budget).layout);
+    const int count = std::max(1, cfg.population_size / 5);
+    std::mt19937 rng(cfg.seed);
+    auto starts = identity(cost, cfg);
+    std::shuffle(starts.begin(), starts.end(), rng);
+    for (int i = 0; i < std::min(count, cost.size()); ++i) {
+        budget.time_limit = (init_limit_ms - timer.ms()) / 1000;
+        if (budget.time_limit <= 0) break;
+        initial.push_back(solve_greedy_from(cost, budget, starts[i]).layout);
+    }
+    for (int i = 1; i < count && cost.size() > 1 && timer.ms() < init_limit_ms; ++i) {
+        Layout p = initial.front();
+        std::shuffle(starts.begin(), starts.end(), rng);
+        for (int k = 0; k < std::min(i, cost.size() / 2); ++k)
+            std::swap(p[starts[2*k]], p[starts[2*k+1]]);
+        initial.push_back(std::move(p));
+    }
+    const double elapsed = timer.ms();
+    budget.time_limit = std::max(1e-12, cfg.time_limit - elapsed / 1000);
+    auto result = solve_improved_genetic(cost, budget, initial);
+    for (auto& frame : result.history) frame.elapsed_ms += elapsed;
+    result.timed_out = timer.expired(cfg);
+    return result;
+}
+
+Solution solve(const CostMatrix& cost, const SolverConfig& c, const std::string& name,
+               const std::string& init) {
     if (name == "exhaustive") {
         if (cost.size() > 9) throw std::invalid_argument("Exhaustive demo limited to 9 pieces");
         return solve_exhaustive(cost, c);
@@ -30,7 +65,8 @@ Solution solve(const CostMatrix& cost, const SolverConfig& c, const std::string&
     if (name == "greedy") return solve_greedy(cost, c);
     if (name == "multi-greedy") return solve_multi_greedy(cost, c);
     if (name == "ga") return solve_genetic(cost, c);
-    if (name == "region-ga") return solve_improved_genetic(cost, c);
+    if (name == "region-ga")
+        return init == "mixed" ? mixed_region(cost, c) : solve_improved_genetic(cost, c);
     if (name != "demo") throw std::invalid_argument("Unknown solver: " + name);
     // 仅验证管线。绝不把真值当作求解结果。
     Solution demo;
@@ -70,7 +106,7 @@ void run_experiment(const Options& o) {
     cost.validate();
     if (cost.size() != c.rows * c.cols) throw std::invalid_argument("Bad matcher output");
     const auto ready = Clock::now();
-    const auto result = solve(cost, c, o.solver);
+    const auto result = solve(cost, c, o.solver, o.init);
     const auto done = Clock::now();
     const auto total = calculate_cost(result.layout, cost, c.rows, c.cols);
     const auto m = evaluate(result.layout, sample.truth, c.rows, c.cols);
@@ -85,12 +121,12 @@ void run_experiment(const Options& o) {
     write_ppm(dir / "result.ppm", sample.puzzle, result.layout);
 
     auto trace = csv(dir / "convergence.csv");
-    trace << "generation,elapsed_ms,best_cost,mean_cost,layout\n";
+    trace << "generation,elapsed_ms,best_cost,mean_cost,layout,evaluated\n";
     for (const auto& frame : result.history) {
         const double best = calculate_cost(frame.best, cost, c.rows, c.cols);
         trace << frame.generation << ',' << frame.elapsed_ms << ',' << best << ',' << frame.mean_cost << ',';
         for (int id : frame.best) trace << id << ' ';
-        trace << '\n';
+        trace << ',' << frame.evaluated << '\n';
     }
     trace.close();
 
@@ -105,13 +141,15 @@ void run_experiment(const Options& o) {
     auto out = csv(dir / "metrics.csv");
     out << "mode,image,fixture,matcher,solver,rows,cols,piece_size,shuffle_seed,seed,lambda,"
            "population,generations,mutation,time_limit_s,prep_ms,search_ms,total_cost,"
-           "position_acc,neighbor_acc,exact,timed_out\n";
+           "position_acc,neighbor_acc,exact,timed_out,init,local_search\n";
     out << mode << ',' << quote(o.image) << ',' << o.fixture << ',' << o.matcher << ','
         << o.solver << ',' << c.rows << ',' << c.cols << ',' << sample.puzzle.piece_size << ','
         << o.shuffle_seed << ',' << c.seed << ',' << o.lambda << ',' << c.population_size << ','
         << c.generations << ',' << c.mutation_rate << ',' << c.time_limit << ',' << prep_ms << ','
         << search_ms << ',' << total << ',' << m.position_accuracy << ',' << m.neighbor_accuracy
-        << ',' << m.exact << ',' << result.timed_out << '\n';
+        << ',' << m.exact << ',' << result.timed_out << ','
+        << (o.solver == "ga" || o.solver == "region-ga" ? o.init : "none") << ','
+        << c.local_search << '\n';
     out.close();
 
     if (mode == "demo") std::cout << "DEMO: input order only; no search was run.\n";

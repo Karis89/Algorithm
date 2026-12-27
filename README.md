@@ -1,6 +1,6 @@
 # JigsawSolver · 智能拼图还原
 
-三人共用的 C++17 课程设计起点。**现在能编译、跑模拟数据、独立评分和回放。B 已实现穷举、单起点与多起点贪心、图合并初拼。边缘匹配和遗传搜索仍待接入。** 在算法实现前，请勿把 demo 数值作为项目实验结果。
+三人共用的 C++17 课程设计。B 已实现穷举、单起点与多起点贪心、图合并初拼。C 已实现普通 GA、区域交叉、混合初始化与定向局部搜索。**A 的图像边缘匹配仍待接入。** demo 和 fixture 仅用于开发验证。
 
 | 我负责 | 从这里动手 | 第一项可以检查的结果 |
 |---|---|---|
@@ -23,7 +23,7 @@ python experiments/visualize.py results/first
 
 用浏览器打开 `results/first/replay.html`。初始输出和打乱图相同，拖到最后一帧才显示参考原图。程序拒绝覆盖已有结果，重跑请用新目录，例如 `--out results/second`。Linux/macOS 去掉 .exe。若 MinGW 的程序找不到运行库，检查编译器 bin 目录是否在 PATH 中。
 
-初始 CTest 有 6 组。core、evaluation、baseline 和 smoke 应通过。matching、genetic 各有待实现函数，显示 Skipped。测试程序遇到占位异常会继续检查同组其他函数，全部实现后才转为通过。**Skipped 不算算法通过**，用 `ctest --preset dev -V` 查看 TODO；断言失败或其他异常会使测试失败。
+CTest 有 6 组。core、evaluation、baseline、genetic 和 smoke 应通过。matching 仍有待实现函数，显示 Skipped。**Skipped 不算算法通过**，用 `ctest --preset dev -V` 查看 TODO。
 
 ### 各组独立开发
 
@@ -61,8 +61,11 @@ ctest --test-dir build/vs -C Debug --output-on-failure
 # B 用模拟矩阵独立检查图合并与贪心。20 × 20 的 easy 应得到总代价 760，exact=1。
 ./build/dev/bin/JigsawSolver.exe --fixture easy --grid 20 --solver graph --out results/b-graph
 ./build/dev/bin/JigsawSolver.exe --fixture easy --solver greedy --out results/b1
-# C 完成普通 GA 后，不依赖 B
+# C 普通交叉和区域交叉可独立运行，混合初始化由主程序调用 B
 ./build/dev/bin/JigsawSolver.exe --fixture hard --grid 5 --solver ga --seed 23 --out results/c1
+./build/dev/bin/JigsawSolver.exe --fixture hard --grid 5 --solver region-ga --init mixed --local-search 1 --seed 11 --mutation 0 --out results/c2
+python experiments/visualize.py results/c2
+python experiments/plot_results.py results/c2
 # A、B 完成后，验证详细方案第 4 页
 ./build/dev/bin/JigsawSolver.exe --image data/samples/six.ppm --matcher fusion --lambda 0.5 --solver exhaustive --out results/ab1
 ```
@@ -70,6 +73,8 @@ ctest --test-dir build/vs -C Debug --output-on-failure
 目前选择未完成算法时，程序明确报告 Not implemented，返回 3，不生成假结果。返回 1 表示参数、文件、校验等其他错误。正常返回 0。
 
 ## 批量实验
+
+C 模块的[算法、运行示例与验证记录](docs/genetic.md)列出了各组参数。使用 `--config experiments/configs/genetic.json` 可跑 26 次模拟对照，无需图像匹配器。
 
 ```powershell
 cmake --preset release

@@ -136,10 +136,14 @@ Solution solve_exhaustive(const CostMatrix& c,const SolverConfig& q) {
     return best;
 }
 Solution solve_greedy(const CostMatrix& c,const SolverConfig& q) {
+    return solve_greedy_from(c,q,0);
+}
+Solution solve_greedy_from(const CostMatrix& c,const SolverConfig& q,int start) {
     Timer timer;
     identity(c,q);
+    if(start<0 || start>=c.size()) throw std::invalid_argument("Bad greedy start");
     Solution s;
-    s.layout=greedy(c,q,0);
+    s.layout=greedy(c,q,start);
     s.timed_out=timer.expired(q);
     return s;
 }

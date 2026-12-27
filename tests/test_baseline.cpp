@@ -16,6 +16,8 @@ int main() {
         auto greedy = solve_greedy(c, cfg);
         check_layout(greedy.layout, 6);
         CHECK(greedy.layout.front() == 0);
+        CHECK(solve_greedy_from(c, cfg, s.truth.front()).layout == s.truth);
+        expect_invalid([&]{ solve_greedy_from(c, cfg, 6); });
     });
     tests.try_one([&]{
         auto multi = solve_multi_greedy(c, cfg);

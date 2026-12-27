@@ -31,9 +31,12 @@ struct Choice {
     }
 };
 using Choices=std::vector<std::array<Choice,4>>;
-inline Choices nearest(const CostMatrix& cost) {
+// 超时返回空表，调用方不能使用未完整计算的最近邻。
+template<class Stop>
+inline Choices nearest(const CostMatrix& cost, Stop stop) {
     Choices t(cost.size());
     for(int a=0;a<cost.size();++a) for(int d=0;d<4;++d) {
+        if(d==0 && stop()) return {};
         auto& best=t[a][d];
         for(int b=0;b<cost.size();++b) if(a!=b) {
             double v=edge(cost,a,b,d);
@@ -43,6 +46,9 @@ inline Choices nearest(const CostMatrix& cost) {
         }
     }
     return t;
+}
+inline Choices nearest(const CostMatrix& cost) {
+    return nearest(cost, [] { return false; });
 }
 inline Layout identity(const CostMatrix& c,const SolverConfig& cfg) {
     if(checked_count(cfg.rows,cfg.cols)!=c.size() || !(cfg.time_limit>0))
