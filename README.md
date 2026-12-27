@@ -2,6 +2,8 @@
 
 **第一版已支持等大正方形、方向固定、无缺块的拼图。** 已实现从像素计算接缝代价、小图穷举、单起点和多起点贪心。同时支持图合并、普通 GA、区域交叉、混合初始化与定向局部搜索。请勿把 demo 或模拟代价作为图像实验结果。
 
+**制作 PPT**　[选图与演示数据](data/datasets.md) · [全部 12 张原图](data/datasets/repetition/) · [城市](data/datasets/repetition/city.jpg) · [砖石墙](data/datasets/repetition/patterned_brick_wall_02.jpg)
+
 ### 先看第一版
 
 在本目录打开 PowerShell，按 [中文分步教程](docs/第一版上手.md) 操作。本机可直接运行下面的第一条命令。第二条用于替换成自己的照片。
