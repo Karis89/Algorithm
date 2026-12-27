@@ -1,4 +1,5 @@
 #include "experiment.h"
+#include "rotation/rotation_solver.h"
 #include "baseline/baseline.h"
 #include "evaluation/metrics.h"
 #include "genetic/genetic_solver.h"
@@ -89,6 +90,81 @@ std::string quote(const std::string& field) {
     }
     return out + '"';
 }
+void write_metrics(const Options& o, const std::string& mode, int side,
+                   double prep_ms, double search_ms, double total, double pos,
+                   double neighbor_acc, bool exact, bool timed_out,
+                   const rotation::Scores* rot = nullptr) {
+    const auto& c = o.config;
+    const fs::path dir(o.output);
+    // 最后写 metrics，以便批处理识别完成的任务。
+    auto out = csv(dir / "metrics.csv");
+    out << "mode,image,fixture,matcher,solver,rows,cols,piece_size,shuffle_seed,seed,lambda,"
+           "population,generations,mutation,time_limit_s,prep_ms,search_ms,total_cost,"
+           "position_acc,neighbor_acc,exact,timed_out,init,local_search";
+    if (rot) out << ",rotation_seed,orientation_acc,complete_acc,alignment_deg";
+    out << '\n';
+    out << mode << ',' << quote(o.image) << ',' << o.fixture << ',' << o.matcher << ','
+        << o.solver << ',' << c.rows << ',' << c.cols << ',' << side << ','
+        << o.shuffle_seed << ',' << c.seed << ',' << o.lambda << ',' << c.population_size << ','
+        << c.generations << ',' << c.mutation_rate << ',' << c.time_limit << ',' << prep_ms << ','
+        << search_ms << ',' << total << ',' << pos << ',' << neighbor_acc
+        << ',' << exact << ',' << timed_out << ','
+        << (o.solver == "ga" || o.solver == "region-ga" ? o.init : "none") << ','
+        << c.local_search;
+    if (rot) out << ',' << o.rotation_seed << ',' << rot->orientation << ',' << rot->complete
+                 << ',' << rot->alignment * 90;
+    out << '\n';
+    out.close();
+}
+
+void run_rotated(const Options& o) {
+    const auto& c = o.config;
+    const fs::path dir(o.output);
+    auto sample = rotation::scramble(load_ppm(o.image,c.rows,c.cols,o.shuffle_seed),o.rotation_seed);
+    const auto start = Clock::now();
+    const rotation::EdgeMatrix cost(sample.puzzle,o.lambda);
+    const auto ready = Clock::now();
+    const auto result = o.solver == "region-ga" ? rotation::genetic(cost,c,o.init == "mixed")
+                                                : rotation::greedy(cost,c,o.solver == "multi-greedy");
+    const auto done = Clock::now();
+    const double total = rotation::score(result.layout,cost,c);
+    const auto m = rotation::evaluate(result.layout,sample.truth,c.rows,c.cols);
+    const double prep_ms = std::chrono::duration<double,std::milli>(ready-start).count();
+    const double search_ms = std::chrono::duration<double,std::milli>(done-ready).count();
+
+    fs::create_directories(dir);
+    Layout ids(cost.size());
+    std::iota(ids.begin(),ids.end(),0);
+    write_ppm(dir / "shuffled.ppm",sample.puzzle,ids);
+    rotation::render(dir / "result.ppm",sample.puzzle,result.layout);
+    // 对齐图仅供评分与展示，保留未经真值校正的 result.ppm。
+    rotation::render(dir / "aligned.ppm",sample.puzzle,
+                     rotation::turn(result.layout,c.rows,c.cols,m.alignment));
+    auto trace = csv(dir / "convergence.csv");
+    trace << "generation,elapsed_ms,best_cost,mean_cost,layout,evaluated,rotation_deg\n";
+    for (const auto& f : result.history) {
+        trace << f.generation << ',' << f.elapsed_ms << ',' << f.best_cost << ',' << f.mean_cost << ',';
+        for (auto t : f.best) trace << t.id << ' ';
+        trace << ',' << f.evaluated << ',';
+        for (auto t : f.best) trace << t.rotation * 90 << ' ';
+        trace << '\n';
+    }
+    trace.close();
+    auto layout = csv(dir / "layout.csv");
+    layout << "row,col,piece_id,truth_id,rotation_deg,truth_rotation_deg\n";
+    for (int i = 0; i < cost.size(); ++i) {
+        auto t = result.layout[i], ref = sample.truth[i];
+        layout << i/c.cols << ',' << i%c.cols << ',' << t.id << ',' << ref.id
+               << ',' << t.rotation*90 << ',' << ref.rotation*90 << '\n';
+    }
+    layout.close();
+    write_metrics(o,"image",sample.puzzle.piece_size,prep_ms,search_ms,total,
+                  m.position,m.neighbor,m.complete == 1,result.timed_out,&m);
+    std::cout << "Rotation: position=" << m.position << ", orientation=" << m.orientation
+              << ", complete=" << m.complete << ", neighbor=" << m.neighbor
+              << ", align_clockwise=" << m.alignment*90 << ", timed_out=" << result.timed_out
+              << "\nSaved " << dir.string() << "\n";
+}
 } // namespace
 
 void run_experiment(const Options& o) {
@@ -96,6 +172,8 @@ void run_experiment(const Options& o) {
     const fs::path dir(o.output);
     if (fs::exists(dir) && (!fs::is_directory(dir) || !fs::is_empty(dir)))
         throw std::runtime_error("Output exists. Choose a new --out directory: " + o.output);
+
+    if (o.rotate) return run_rotated(o);
 
     const bool synthetic = o.image.empty();
     const auto sample = synthetic ? make_sample(c.rows, c.cols, o.shuffle_seed)
@@ -137,20 +215,8 @@ void run_experiment(const Options& o) {
                << sample.truth[i] << '\n';
     layout.close();
 
-    // 最后写 metrics，以便批处理识别完成的任务。
-    auto out = csv(dir / "metrics.csv");
-    out << "mode,image,fixture,matcher,solver,rows,cols,piece_size,shuffle_seed,seed,lambda,"
-           "population,generations,mutation,time_limit_s,prep_ms,search_ms,total_cost,"
-           "position_acc,neighbor_acc,exact,timed_out,init,local_search\n";
-    out << mode << ',' << quote(o.image) << ',' << o.fixture << ',' << o.matcher << ','
-        << o.solver << ',' << c.rows << ',' << c.cols << ',' << sample.puzzle.piece_size << ','
-        << o.shuffle_seed << ',' << c.seed << ',' << o.lambda << ',' << c.population_size << ','
-        << c.generations << ',' << c.mutation_rate << ',' << c.time_limit << ',' << prep_ms << ','
-        << search_ms << ',' << total << ',' << m.position_accuracy << ',' << m.neighbor_accuracy
-        << ',' << m.exact << ',' << result.timed_out << ','
-        << (o.solver == "ga" || o.solver == "region-ga" ? o.init : "none") << ','
-        << c.local_search << '\n';
-    out.close();
+    write_metrics(o,mode,sample.puzzle.piece_size,prep_ms,search_ms,total,
+                  m.position_accuracy,m.neighbor_accuracy,m.exact,result.timed_out);
 
     if (mode == "demo") std::cout << "DEMO: input order only; no search was run.\n";
     if (synthetic) std::cout << "FIXTURE: synthetic costs; exclude from real benchmarks.\n";

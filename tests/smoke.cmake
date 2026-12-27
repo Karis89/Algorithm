@@ -43,6 +43,26 @@ endif()
 
 # Real pixels only. Check both the deliberate SSD failure and exact recovery after fusion.
 configure_file("${CMAKE_CURRENT_LIST_DIR}/../data/samples/six.ppm" "${dir}/six.ppm" COPYONLY)
+execute_process(COMMAND "${PROGRAM}" --rotate --image "${dir}/six.ppm" --rotation-seed 19
+    --init mixed --local-search 1 --generations 3 --out "${dir}/rot" RESULT_VARIABLE status)
+if(NOT status EQUAL 0 OR NOT EXISTS "${dir}/rot/aligned.ppm")
+    message(FATAL_ERROR "Rotation pipeline failed")
+endif()
+file(STRINGS "${dir}/rot/metrics.csv" metrics REGEX "^image,.*fusion,region-ga,.*mixed,1,19,")
+file(STRINGS "${dir}/rot/layout.csv" header REGEX ",rotation_deg,truth_rotation_deg$")
+file(STRINGS "${dir}/rot/convergence.csv" frames REGEX "^[0-3],.*,(0 |90 |180 |270 )+$")
+list(LENGTH frames count)
+if(NOT metrics OR NOT header OR NOT count EQUAL 4)
+    message(FATAL_ERROR "Expected rotation metadata and angles for generations 0..3")
+endif()
+foreach(options IN ITEMS "--rotate;--fixture;easy" "--rotate;--image;${dir}/six.ppm;--solver;graph"
+                         "--rotation-seed;12;--image;${dir}/six.ppm")
+    execute_process(COMMAND "${PROGRAM}" ${options} --out "${dir}/invalid"
+        RESULT_VARIABLE status ERROR_QUIET)
+    if(NOT status EQUAL 1)
+        message(FATAL_ERROR "Invalid rotation options accepted: ${options}")
+    endif()
+endforeach()
 foreach(pair IN ITEMS "ssd/exhaustive" "fusion/exhaustive" "fusion/multi-greedy")
     string(REPLACE "/" ";" options "${pair}")
     list(GET options 0 matcher)

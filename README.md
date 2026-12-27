@@ -4,6 +4,16 @@
 
 **制作 PPT**　[选图与演示数据](data/datasets.md) · [全部 12 张原图](data/datasets/repetition/) · [城市](data/datasets/repetition/city.jpg) · [砖石墙](data/datasets/repetition/patterned_brick_wall_02.jpg)
 
+### 旋转扩展
+
+加 `--rotate` 后，每块独立随机旋转 0°、90°、180° 或 270°，默认用融合匹配和区域遗传算法同时恢复位置和朝向。安装 Pillow 后可直接试城市图。
+
+```powershell
+python experiments/first.py data/datasets/repetition/city.jpg --rows 10 --cols 10 --crop --rotate
+```
+
+打开程序打印的 HTML，点击“从头看”观察每代结果。“最终输出”保留求解器的原始朝向，“评分对齐”只将整图转到参考方向。详见[旋转算法、复杂度和两张演示图实测](docs/rotation.md)。省略 `--rotate` 仍走固定方向流程。
+
 ### 先看第一版
 
 在本目录打开 PowerShell，按 [中文分步教程](docs/第一版上手.md) 操作。本机可直接运行下面的第一条命令。第二条用于替换成自己的照片。
@@ -36,7 +46,7 @@ python experiments/visualize.py results/first
 
 用浏览器打开 `results/first/replay.html`。初始输出和打乱图相同，拖到最后一帧才显示参考原图。程序拒绝覆盖已有结果，重跑请用新目录，例如 `--out results/second`。Linux/macOS 去掉 .exe。若 MinGW 的程序找不到运行库，检查编译器 bin 目录是否在 PATH 中。
 
-CTest 有 6 组。core、evaluation、matching、baseline、genetic 和 smoke 均应通过，无跳过项。
+CTest 有 7 组。core、evaluation、matching、baseline、genetic、rotation 和 smoke 均应通过，无跳过项。
 
 ### 各组独立开发
 
@@ -100,7 +110,7 @@ python experiments/visualize.py results/batch-01/run-0001
 默认 [demo.json](experiments/configs/demo.json) 运行四组模拟代价。`experiments/configs/comparison.json` 可用于六块图像上的贪心和遗传算法对照。批处理保存配置、每次运行日志、status.csv 和汇总表 summary.csv。若有任务失败，脚本最终返回非零，失败项只在状态表中记录，正式报告须单独统计。不要只保留成功样本。
 
 - `python experiments/plot_results.py 运行目录` 用已有的 GA 历史生成 convergence.svg。demo 没有迭代，脚本会说明原因。
-- `python experiments/visualize.py 运行目录` 生成两张 PNG 和独立 HTML 回放。回放读取布局记录，不重新跑算法。
+- `python experiments/visualize.py 运行目录` 生成打乱图、输出图和独立 HTML 回放。旋转模式还会导出 aligned.png。回放读取布局记录，不重新跑算法。
 - 可选 PNG/JPEG 转换需要 Pillow。装好后运行 `python experiments/prepare_image.py photo.png data/datasets/photo.ppm`。转换不会自动裁剪，原图长宽必须对应指定网格与方块尺寸。
 - 不要用 Debug 比性能。统一 Release、机器、线程、图像与随机种子，正式实验仅纳入 mode=image 并核查状态表。
 

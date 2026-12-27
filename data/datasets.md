@@ -4,6 +4,8 @@
 
 ## 五分钟展示建议
 
+下表数据来自固定方向版。若展示每块都可能旋转的版本，使用[旋转实验记录](../docs/rotation.md)中的数字和回放，两个版本的邻接指标定义不同。
+
 | [城市 · 10×10](datasets/repetition/city.jpg) | [砖石墙 · 20×20](datasets/repetition/patterned_brick_wall_02.jpg) |
 |---|---|
 | ![城市](datasets/repetition/city.jpg) | ![砖石墙](datasets/repetition/patterned_brick_wall_02.jpg) |

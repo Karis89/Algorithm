@@ -7,6 +7,8 @@ struct Options {
     std::string init = "random";
     std::string output = "results/demo";
     std::uint32_t shuffle_seed = 17;
+    bool rotate = false;
+    std::uint32_t rotation_seed = 29;
     double lambda = 0.5;
 };
 

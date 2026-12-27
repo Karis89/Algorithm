@@ -35,7 +35,8 @@ def build(test=False):
     core = ["src/core/puzzle.cpp", "src/core/cost_matrix.cpp"]
     modules = {"core": [], "matching": ["src/matching/matcher.cpp"],
                "baseline": ["src/baseline/baseline.cpp", "src/baseline/context.cpp"], "evaluation": ["src/evaluation/metrics.cpp"],
-               "genetic": ["src/genetic/genetic_solver.cpp", "src/genetic/operators.cpp"]}
+               "genetic": ["src/genetic/genetic_solver.cpp", "src/genetic/operators.cpp"],
+               "rotation": sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "src/rotation").glob("*.cpp"))}
     sources = core + [s for group in modules.values() for s in group]
     sources += ["src/main.cpp", "src/experiment.cpp"]
     print("正在编译 C++17 拼图程序…", flush=True)

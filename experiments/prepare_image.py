@@ -33,8 +33,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("image", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--grid", type=int, help="每边碎片数，检查正方形方块尺寸")
+    parser.add_argument("--crop", action="store_true", help="配合 --grid 允许居中裁边")
     args = parser.parse_args()
-    prepare(args.image, args.output)
+    if args.crop and args.grid is None:
+        parser.error("--crop 需要指定 --grid")
+    grid = (args.grid, args.grid) if args.grid is not None else None
+    size, box = prepare(args.image, args.output, grid, args.crop)
+    print(f"{args.image.name}  原图 {size}  取图范围 {box}  输出 {args.output}")
 
 
 if __name__ == "__main__":

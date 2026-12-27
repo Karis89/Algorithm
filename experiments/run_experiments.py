@@ -40,19 +40,30 @@ def main():
                 log = args.out / (name + ".log")
                 cmd = [str(exe), "--out", str(folder), "--seed", str(seed)]
                 for key, value in params.items():
+                    if key == "rotate":
+                        if not isinstance(value, bool):
+                            parser.error("rotate must be true or false")
+                        if value:
+                            cmd.append("--rotate")
+                        continue
                     cmd.extend(["--" + key, str(value)])
                 with log.open("wb") as stream:
                     result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
                 states.writerow([name, result.returncode, log.name])
                 status.flush()
-                print(f"{name} | solver={params.get('solver', 'demo')} | exit={result.returncode}")
+                solver = params.get("solver", "region-ga" if params.get("rotate") else "demo")
+                print(f"{name} | solver={solver} | exit={result.returncode}")
                 if result.returncode:
                     failed += 1
                     continue
                 with (folder / "metrics.csv").open(newline="", encoding="utf-8") as fh:
                     row = next(csv.DictReader(fh))
                 if writer is None:
-                    writer = csv.DictWriter(summary, fieldnames=["run", *row])
+                    fields = ["run", *row]
+                    if any(j.get("rotate", settings.get("common", {}).get("rotate")) for j in jobs):
+                        fields.extend(k for k in ("rotation_seed", "orientation_acc", "complete_acc",
+                                                  "alignment_deg") if k not in fields)
+                    writer = csv.DictWriter(summary, fieldnames=fields)
                     writer.writeheader()
                 writer.writerow({"run": name, **row})
                 summary.flush()

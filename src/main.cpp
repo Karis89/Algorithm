@@ -5,7 +5,10 @@
 
 namespace {
 void help() {
-    std::cout << R"(JigsawSolver - fixed-orientation square tiles
+    std::cout << R"(JigsawSolver - square tiles
+  --rotate                         independent quarter turns, requires --image
+  --rotation-seed 29               independent tile rotation seed
+  Rotation mode: greedy, multi-greedy or region-ga (default), default matcher fusion.
   --fixture easy|normal|hard|flat   synthetic costs (default easy)
   --image FILE.ppm                 real pixels, overrides default fixture
   --matcher ssd|gradient|fusion     image only (default ssd)
@@ -13,8 +16,8 @@ void help() {
   --rows 2 --cols 3                or --grid N for square puzzles
   --shuffle-seed 17 --seed 42      data seed and independent solver seed
   --population 40 --generations 50 --mutation 0.05 --lambda 0.5 --time-limit 5
-  --init random|mixed              region-ga only: inject graph and greedy seeds
-  --local-search 0|1               region-ga only: one improving swap per child
+  --init random|mixed              region-ga only: greedy seeds (+ graph if fixed)
+  --local-search 0|1               region-ga: try one swap (+ orientation pass with --rotate)
   --out results/demo               choose an empty directory for each run
 Try --fixture hard --grid 5 --solver region-ga --init mixed --local-search 1
 
@@ -42,17 +45,21 @@ Options parse(int argc, char** argv) {
     Options o;
     auto& c = o.config;
     std::set<std::string> keys;
-    for (int i = 1; i < argc; i += 2) {
+    for (int i = 1; i < argc; ++i) {
         const std::string key = argv[i];
-        if (i + 1 >= argc || !keys.insert(key).second)
+        if (!keys.insert(key).second)
+            throw std::invalid_argument("Duplicate option: " + key);
+        if (key == "--rotate") { o.rotate = true; continue; }
+        if (i + 1 >= argc)
             throw std::invalid_argument("Missing value or duplicate option: " + key);
-        const std::string v = argv[i + 1];
+        const std::string v = argv[++i];
         if (v.empty()) throw std::invalid_argument("Empty value for " + key);
         if (key == "--grid") c.rows = c.cols = integer(v);
         else if (key == "--rows") c.rows = integer(v);
         else if (key == "--cols") c.cols = integer(v);
         else if (key == "--seed") c.seed = integer(v, 0);
         else if (key == "--shuffle-seed") o.shuffle_seed = integer(v, 0);
+        else if (key == "--rotation-seed") o.rotation_seed = integer(v, 0);
         else if (key == "--population") c.population_size = integer(v, 2);
         else if (key == "--generations") c.generations = integer(v);
         else if (key == "--mutation") c.mutation_rate = real(v);
@@ -73,6 +80,16 @@ Options parse(int argc, char** argv) {
     if (keys.count("--grid") && (keys.count("--rows") || keys.count("--cols")))
         throw std::invalid_argument("Use --grid OR --rows/--cols");
     jigsaw::checked_count(c.rows, c.cols);
+    if (o.rotate) {
+        if (o.image.empty()) throw std::invalid_argument("--rotate requires --image");
+        if (!keys.count("--solver")) o.solver = "region-ga";
+        if (!keys.count("--matcher")) o.matcher = "fusion";
+        if (o.matcher != "ssd" && o.matcher != "gradient" && o.matcher != "fusion")
+            throw std::invalid_argument("Unknown matcher: " + o.matcher);
+        if (o.solver != "region-ga" && o.solver != "greedy" && o.solver != "multi-greedy")
+            throw std::invalid_argument("--rotate supports greedy, multi-greedy or region-ga");
+    } else if (keys.count("--rotation-seed"))
+        throw std::invalid_argument("--rotation-seed requires --rotate");
     if (o.init != "random" && o.init != "mixed")
         throw std::invalid_argument("Expected --init random or mixed");
     if (o.solver != "region-ga" && (keys.count("--init") || keys.count("--local-search")))
@@ -80,6 +97,8 @@ Options parse(int argc, char** argv) {
     if (c.time_limit <= 0 || c.mutation_rate < 0 || c.mutation_rate > 1 ||
         o.lambda < 0 || o.lambda > 1)
         throw std::invalid_argument("Expected positive time limit and probabilities in [0,1]");
+    if (o.rotate && o.matcher == "ssd") o.lambda = 0;
+    if (o.rotate && o.matcher == "gradient") o.lambda = 1;
     if (o.image.empty()) {
         if (!o.matcher.empty()) throw std::invalid_argument("--matcher needs --image");
         if (o.fixture.empty()) o.fixture = "easy";

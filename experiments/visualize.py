@@ -43,12 +43,19 @@ def create_replay(folder):
     shuffled = png(folder / "shuffled.ppm")
     png(folder / "result.ppm")
     rows, cols = int(metrics["rows"]), int(metrics["cols"])
-    frames = [["打乱后", list(range(rows * cols))]]
+    rotate = "alignment_deg" in metrics
+    alignment = int(metrics.get("alignment_deg", 0))
+    if rotate:
+        png(folder / "aligned.ppm")
+    frames = [["打乱后", list(range(rows * cols)), []]]
     for frame in read(folder, "convergence.csv"):
-        frames.append([f"第 {int(frame['generation'])} 代", list(map(int, frame["layout"].split()))])
+        frames.append([f"第 {int(frame['generation'])} 代", list(map(int, frame["layout"].split())),
+                       list(map(int, frame.get("rotation_deg", "").split()))])
     layout = read(folder, "layout.csv")
-    frames.append(["最终输出", [int(x["piece_id"]) for x in layout]])
-    frames.append(["原图对照（仅评分）", [int(x["truth_id"]) for x in layout]])
+    frames.append(["最终输出", [int(x["piece_id"]) for x in layout],
+                   [int(x.get("rotation_deg", 0)) for x in layout]])
+    frames.append(["原图对照（仅评分）", [int(x["truth_id"]) for x in layout],
+                   [int(x.get("truth_rotation_deg", 0)) for x in layout]])
     solver = metrics["solver"]
     method = {"exhaustive": "穷举搜索", "greedy": "单起点贪心", "multi-greedy": "多起点贪心",
               "ga": "遗传算法", "region-ga": "区域遗传算法"}.get(solver, "布局回放")
@@ -61,9 +68,15 @@ def create_replay(folder):
     stats = (f"{rows} 行 × {cols} 列　每块 {int(metrics['piece_size'])} 像素见方　"
              f"位置准确率 {float(metrics['position_acc']):.1%}　"
              f"邻接准确率 {float(metrics['neighbor_acc']):.1%}　{status}")
+    if rotate:
+        message = "旋转拼图 · " + message
+        stats += (f"<br>按整图旋转等价评分　朝向准确率 {float(metrics['orientation_acc']):.1%}　"
+                  f"位置与朝向全对 {float(metrics['complete_acc']):.1%}　"
+                  f"评分对齐角度 {alignment}°")
     greedy = solver in ("greedy", "multi-greedy") and len(frames) == 3
     page = TEMPLATE.replace("@NOTE@", message).replace("@STATS@", stats).replace("@PIXELS@", shuffled)
-    page = page.replace("@CONFIG@", json.dumps([rows, cols, frames, greedy], ensure_ascii=False))
+    page = page.replace("@CONFIG@", json.dumps([rows, cols, frames, greedy, rotate, alignment],
+                                             ensure_ascii=False))
     target = folder / "replay.html"
     target.write_text(page, encoding="utf-8")
     return target
@@ -95,33 +108,50 @@ label{font-size:14px;cursor:pointer}#wrongLabel{color:#a82e27}
 <input id="time" type="range" aria-label="回放帧" min="0">
 <footer><button id="back">上一步</button><button id="forward">下一步</button>
 <button id="start">从头看</button><span id="index"></span>
-<button id="result">最终输出</button><button id="truth">对照原图</button></footer>
+<button id="result">最终输出</button><button id="aligned" hidden>评分对齐</button>
+<button id="truth">对照原图</button></footer>
 <script>
-const [rows,cols,frames,greedy]=@CONFIG@;
+const [rows,cols,frames,greedy,rotate,alignment]=@CONFIG@;
 const el=id=>document.getElementById(id), pic=new Image(), bar=el('time');
-const result=frames[frames.length-2][1], truth=frames[frames.length-1][1];
+const [,result,angles]=frames[frames.length-2], [,truth,truthAngles]=frames[frames.length-1];
 const last=greedy ? rows*cols : frames.length-2;
-function draw(id, layout, mark=false) {
+// 将原始解整体转到评分坐标系。按碎片编号记错，原始输出和对齐图共用标记。
+const aligned=[], turned=[], wrong=new Set();
+result.forEach((p,i)=>{
+  let x=i%cols, y=Math.floor(i/cols), w=cols, h=rows;
+  for(let k=0;k<alignment;k+=90) [x,y,w,h]=[h-1-y,x,h,w];
+  const j=y*cols+x;
+  aligned[j]=p; turned[j]=(angles[i]+alignment)%360;
+  if(p!==truth[j] || turned[j]!==truthAngles[j]) wrong.add(p);
+});
+function draw(id, layout, degrees=[], mark=false) {
   const canvas=el(id), ctx=canvas.getContext('2d'), src=pic.width/cols;
   const s=Math.max(1,Math.floor(1000/Math.max(rows,cols)));
   canvas.width=cols*s; canvas.height=rows*s;
   ctx.imageSmoothingEnabled=src>8;
   layout.forEach((p,i)=>{
     const x=i%cols*s, y=Math.floor(i/cols)*s;
-    ctx.drawImage(pic,p%cols*src,Math.floor(p/cols)*src,src,src,x,y,s,s);
+    const angle=degrees[i]||0;
+    ctx.save();
+    ctx.translate(x+s/2,y+s/2);
+    ctx.rotate(angle*Math.PI/180);
+    ctx.drawImage(pic,p%cols*src,Math.floor(p/cols)*src,src,src,-s/2,-s/2,s,s);
+    ctx.restore();
     if(el('ids').checked){
       ctx.lineWidth=1; ctx.strokeStyle='#ffffffae'; ctx.strokeRect(x,y,s,s);
-      const f=Math.min(30,Math.floor(s*.32));
+      const tag=rotate ? p+'·'+angle+'°' : String(p);
+      const f=Math.max(1,Math.min(30,Math.floor(s*(rotate ? .16 : .32))));
       ctx.font='bold '+f+'px sans-serif';
-      ctx.fillStyle='#102832d9'; ctx.fillRect(x,y,ctx.measureText(p).width+f*.7,f*1.35);
-      ctx.fillStyle='white'; ctx.fillText(p,x+f*.35,y+f);
+      ctx.fillStyle='#102832d9'; ctx.fillRect(x,y,ctx.measureText(tag).width+f*.7,f*1.35);
+      ctx.fillStyle='white'; ctx.fillText(tag,x+f*.35,y+f);
     }
-    if(mark && p!==truth[i]){
+    if(mark && wrong.has(p)){
       const d=Math.min(7,s*.09);
       ctx.strokeStyle='#ff483c'; ctx.lineWidth=d; ctx.strokeRect(x+d/2,y+d/2,s-d,s-d);
     }
   });
 }
+let showAligned=false;
 function update() {
   const i=Number(bar.value);
   let frame=frames[i], hint='编号按打乱后的顺序分配，求解器看不到原图。';
@@ -134,21 +164,30 @@ function update() {
     if(pos>=cols) sides.push('上方的 '+result[pos-cols]+' 号');
     hint=pos===0 ? '回放最终选中的起点。先把 '+result[0]+' 号放在左上角。' :
       '第 '+i+' 步，与'+sides.join('、')+' 比较接缝，选出未用碎片中代价最低的 '+result[pos]+' 号。';
-    frame=[i===last ? '最终输出' : '已放入 '+i+' / '+last+' 块',result.slice(0,i)];
+    frame=[i===last ? '最终输出' : '已放入 '+i+' / '+last+' 块',result.slice(0,i),angles.slice(0,i)];
   }
-  draw('output',frame[1],i===last && el('wrong').checked);
+  if(rotate && i===last){
+    if(showAligned) frame=['评分对齐图',aligned,turned];
+    hint=showAligned ? '仅为评分，将整幅输出顺时针转 '+alignment+'°，没有单独移动碎片。' :
+      '当前为算法原始输出。红框按整图对齐后的编号和朝向判断。';
+  }else if(rotate && i!==last+1){
+    hint+=' 角度表示相对输入碎片的顺时针转角。';
+  }
+  draw('output',frame[1],frame[2],i===last && el('wrong').checked);
   el('label').textContent=frame[0]; el('index').textContent=(i+1)+' / '+(last+2);
   el('hint').textContent=hint;
   el('back').disabled=i===0; el('forward').disabled=i===last+1;
   el('wrong').disabled=i!==last;
 }
 pic.onload=()=>{
-  bar.max=last+1; bar.value=last; bar.oninput=update;
-  el('back').onclick=()=>{bar.stepDown();update()};
-  el('forward').onclick=()=>{bar.stepUp();update()};
-  el('start').onclick=()=>{bar.value=0;update()};
+  bar.max=last+1; bar.value=last; bar.oninput=()=>{showAligned=false;update()};
+  el('back').onclick=()=>{bar.stepDown();bar.oninput()};
+  el('forward').onclick=()=>{bar.stepUp();bar.oninput()};
+  el('start').onclick=()=>{bar.value=0;bar.oninput()};
   el('truth').onclick=()=>{bar.value=last+1;update()};
-  el('result').onclick=()=>{bar.value=last;update()};
+  el('result').onclick=()=>{bar.value=last;bar.oninput()};
+  el('aligned').hidden=!rotate;
+  el('aligned').onclick=()=>{bar.value=last;showAligned=true;update()};
   el('ids').checked=pic.width/cols<=4;
   el('ids').onchange=()=>{draw('input',frames[0][1]);update()};
   el('wrong').onchange=update;

@@ -1,6 +1,12 @@
 # 开发接口与实验约定
 
-## 数据流
+## 旋转模式
+
+`--rotate` 仅支持真实图像，使用独立的 [rotation 接口](../include/rotation/rotation_solver.h)。`scramble` 在打乱后旋转像素，`Placement{id,rotation}` 表示乱序编号和相对输入顺时针转动的次数。边序为上、右、下、左，对边用 `d ^ 2`，与固定方向的 Direction 枚举分开。求解器只收到 EdgeMatrix、配置及初始化选项。参考布局只供评分和回放。
+
+旋转版 metrics.csv 追加 rotation_seed、orientation_acc、complete_acc、alignment_deg。layout.csv 追加 rotation_deg 和 truth_rotation_deg，分别对应同格的输出编号与参考编号。convergence.csv 追加与 layout 一一对应的 rotation_deg 序列。result.ppm 保留原始输出，aligned.ppm 仅用于对照。详见[旋转版说明](rotation.md)。
+
+## 固定方向数据流
 
 ```text
 P3/P6 图像 -> load_ppm -> Sample.puzzle -> A 的 matcher -> CostMatrix
