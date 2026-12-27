@@ -10,6 +10,10 @@
 
 ```powershell
 python experiments/first.py data/datasets/repetition/city.jpg --rows 10 --cols 10 --crop --rotate
+# B 单独进行图合并，可在回放中观察最大区域的变化
+python experiments/first.py data/datasets/repetition/city.jpg --rows 10 --cols 10 --crop --rotate --solver graph
+# B 图合并和贪心提供种子，C 做区域遗传搜索与局部优化
+python experiments/first.py data/datasets/repetition/patterned_brick_wall_02.jpg --rows 20 --cols 20 --crop --rotate --solver region-ga --init mixed --local-search 1
 ```
 
 打开程序打印的 HTML，点击“从头看”观察每代结果。“最终输出”保留求解器的原始朝向，“评分对齐”只将整图转到参考方向。详见[旋转算法、复杂度和两张演示图实测](docs/rotation.md)。省略 `--rotate` 仍走固定方向流程。

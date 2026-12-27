@@ -1,0 +1,28 @@
+{
+  "common": {
+    "rotate": true, "matcher": "fusion",
+    "shuffle-seed": 17, "seeds": [42], "time-limit": 5
+  },
+  "jobs": [
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 29, "solver": "graph"},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 29, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 30, "solver": "graph"},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 30, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 31, "solver": "graph"},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 31, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 32, "solver": "graph"},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 32, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 33, "solver": "graph"},
+    {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 33, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 29, "solver": "graph"},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 29, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 30, "solver": "graph"},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 30, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 31, "solver": "graph"},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 31, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 32, "solver": "graph"},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 32, "solver": "region-ga", "init": "mixed", "local-search": 1},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 33, "solver": "graph"},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "rotation-seed": 33, "solver": "region-ga", "init": "mixed", "local-search": 1}
+  ]
+}

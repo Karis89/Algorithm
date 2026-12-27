@@ -12,10 +12,10 @@
     {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 31},
     {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 32},
     {"image": "results/rotation-input/city.ppm", "grid": 10, "rotation-seed": 33},
-    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "mixed", "local-search": 1, "rotation-seed": 29},
-    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "mixed", "local-search": 1, "rotation-seed": 30},
-    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "mixed", "local-search": 1, "rotation-seed": 31},
-    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "mixed", "local-search": 1, "rotation-seed": 32},
-    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "mixed", "local-search": 1, "rotation-seed": 33}
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "greedy-mixed", "local-search": 1, "rotation-seed": 29},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "greedy-mixed", "local-search": 1, "rotation-seed": 30},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "greedy-mixed", "local-search": 1, "rotation-seed": 31},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "greedy-mixed", "local-search": 1, "rotation-seed": 32},
+    {"image": "results/rotation-input/wall.ppm", "grid": 20, "init": "greedy-mixed", "local-search": 1, "rotation-seed": 33}
   ]
 }

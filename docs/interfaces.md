@@ -6,6 +6,10 @@
 
 旋转版 metrics.csv 追加 rotation_seed、orientation_acc、complete_acc、alignment_deg。layout.csv 追加 rotation_deg 和 truth_rotation_deg，分别对应同格的输出编号与参考编号。convergence.csv 追加与 layout 一一对应的 rotation_deg 序列。result.ppm 保留原始输出，aligned.ppm 仅用于对照。详见[旋转版说明](rotation.md)。
 
+`--rotate --solver graph` 用同一个 EdgeMatrix 计算图合并解，额外生成 assembly.csv。merges 记录基础合并成功次数，layout 和 rotation_deg 是当时最大区域居中显示的快照，空位编号为 -1。装箱、生长和偏移校正可能改变初拼关系，最终结果以 layout.csv 为准。单行和单列跳过 2×2 验证。
+
+旋转区域 GA 的 `--init mixed` 注入一个图合并解，再补贪心与随机种子。`--init greedy-mixed` 复现此前只用贪心和随机个体的初始化。固定方向版参数不变。
+
 ## 固定方向数据流
 
 ```text

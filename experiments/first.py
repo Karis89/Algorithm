@@ -29,11 +29,11 @@ def main():
     parser.add_argument("--pieces", action="store_true", help="另存每一块为独立 PNG")
     parser.add_argument("--shuffle-seed", type=int, default=17)
     parser.add_argument("--matcher", choices=["ssd", "gradient", "fusion"], default="fusion")
-    parser.add_argument("--solver", choices=["exhaustive", "greedy", "multi-greedy", "region-ga"])
+    parser.add_argument("--solver", choices=["exhaustive", "greedy", "multi-greedy", "graph", "region-ga"])
     parser.add_argument("--rotate", action="store_true", help="每块独立随机旋转 0、90、180 或 270 度")
     parser.add_argument("--rotation-seed", type=int)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--init", choices=["random", "mixed"])
+    parser.add_argument("--init", choices=["random", "mixed", "greedy-mixed"])
     parser.add_argument("--local-search", type=int, choices=[0, 1])
     parser.add_argument("--exe", type=Path, help="可指定已有的 CMake 构建产物")
     args = parser.parse_args()
@@ -41,7 +41,9 @@ def main():
     solver = args.solver or ("region-ga" if args.rotate else
                              ("exhaustive" if n <= 9 else "multi-greedy"))
     if args.rotate and solver == "exhaustive":
-        parser.error("旋转模式不支持穷举，请使用 region-ga 或贪心。")
+        parser.error("旋转模式不支持穷举，请使用 region-ga、graph 或贪心。")
+    if not args.rotate and args.init == "greedy-mixed":
+        parser.error("--init greedy-mixed 仅适用于旋转模式")
     if not args.rotate and args.rotation_seed is not None:
         parser.error("--rotation-seed 需要 --rotate")
     if solver != "region-ga" and (args.init is not None or args.local_search is not None):

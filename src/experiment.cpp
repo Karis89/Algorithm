@@ -124,8 +124,12 @@ void run_rotated(const Options& o) {
     const auto start = Clock::now();
     const rotation::EdgeMatrix cost(sample.puzzle,o.lambda);
     const auto ready = Clock::now();
-    const auto result = o.solver == "region-ga" ? rotation::genetic(cost,c,o.init == "mixed")
-                                                : rotation::greedy(cost,c,o.solver == "multi-greedy");
+    const auto init = o.init == "mixed" ? rotation::Init::Mixed :
+                      o.init == "greedy-mixed" ? rotation::Init::GreedyMixed : rotation::Init::Random;
+    std::vector<rotation::GraphStep> merges;
+    const auto result = o.solver == "region-ga" ? rotation::genetic(cost,c,init) :
+                        o.solver == "graph" ? rotation::graph(cost,c,&merges) :
+                        rotation::greedy(cost,c,o.solver == "multi-greedy");
     const auto done = Clock::now();
     const double total = rotation::score(result.layout,cost,c);
     const auto m = rotation::evaluate(result.layout,sample.truth,c.rows,c.cols);
@@ -140,6 +144,18 @@ void run_rotated(const Options& o) {
     // 对齐图仅供评分与展示，保留未经真值校正的 result.ppm。
     rotation::render(dir / "aligned.ppm",sample.puzzle,
                      rotation::turn(result.layout,c.rows,c.cols,m.alignment));
+    if (o.solver == "graph") {
+        auto steps = csv(dir / "assembly.csv");
+        steps << "merges,layout,rotation_deg\n";
+        for (const auto& frame : merges) {
+            steps << frame.merges << ',';
+            for (auto t : frame.region) steps << t.id << ' ';
+            steps << ',';
+            for (auto t : frame.region) steps << t.rotation*90 << ' ';
+            steps << '\n';
+        }
+        steps.close();
+    }
     auto trace = csv(dir / "convergence.csv");
     trace << "generation,elapsed_ms,best_cost,mean_cost,layout,evaluated,rotation_deg\n";
     for (const auto& f : result.history) {

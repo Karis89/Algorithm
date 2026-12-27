@@ -8,7 +8,7 @@ void help() {
     std::cout << R"(JigsawSolver - square tiles
   --rotate                         independent quarter turns, requires --image
   --rotation-seed 29               independent tile rotation seed
-  Rotation mode: greedy, multi-greedy or region-ga (default), default matcher fusion.
+  Rotation mode: greedy, multi-greedy, graph or region-ga (default), default matcher fusion.
   --fixture easy|normal|hard|flat   synthetic costs (default easy)
   --image FILE.ppm                 real pixels, overrides default fixture
   --matcher ssd|gradient|fusion     image only (default ssd)
@@ -16,7 +16,8 @@ void help() {
   --rows 2 --cols 3                or --grid N for square puzzles
   --shuffle-seed 17 --seed 42      data seed and independent solver seed
   --population 40 --generations 50 --mutation 0.05 --lambda 0.5 --time-limit 5
-  --init random|mixed              region-ga only: greedy seeds (+ graph if fixed)
+  --init random|mixed              region-ga: random or graph + greedy + random
+  --init greedy-mixed              --rotate region-ga: greedy + random, without graph
   --local-search 0|1               region-ga: try one swap (+ orientation pass with --rotate)
   --out results/demo               choose an empty directory for each run
 Try --fixture hard --grid 5 --solver region-ga --init mixed --local-search 1
@@ -86,12 +87,13 @@ Options parse(int argc, char** argv) {
         if (!keys.count("--matcher")) o.matcher = "fusion";
         if (o.matcher != "ssd" && o.matcher != "gradient" && o.matcher != "fusion")
             throw std::invalid_argument("Unknown matcher: " + o.matcher);
-        if (o.solver != "region-ga" && o.solver != "greedy" && o.solver != "multi-greedy")
-            throw std::invalid_argument("--rotate supports greedy, multi-greedy or region-ga");
+        if (o.solver != "region-ga" && o.solver != "greedy" && o.solver != "multi-greedy" &&
+            o.solver != "graph")
+            throw std::invalid_argument("--rotate supports greedy, multi-greedy, graph or region-ga");
     } else if (keys.count("--rotation-seed"))
         throw std::invalid_argument("--rotation-seed requires --rotate");
-    if (o.init != "random" && o.init != "mixed")
-        throw std::invalid_argument("Expected --init random or mixed");
+    if (o.init != "random" && o.init != "mixed" && !(o.rotate && o.init == "greedy-mixed"))
+        throw std::invalid_argument("Expected --init random, mixed, or greedy-mixed with --rotate");
     if (o.solver != "region-ga" && (keys.count("--init") || keys.count("--local-search")))
         throw std::invalid_argument("--init and --local-search require region-ga");
     if (c.time_limit <= 0 || c.mutation_rate < 0 || c.mutation_rate > 1 ||

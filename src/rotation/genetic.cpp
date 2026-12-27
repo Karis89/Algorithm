@@ -16,7 +16,7 @@ const OrientedLayout& tournament(const Population& pop, Rng& rng) {
 }
 }
 
-Result genetic(const EdgeMatrix& cost, const SolverConfig& cfg, bool mixed) {
+Result genetic(const EdgeMatrix& cost, const SolverConfig& cfg, Init init) {
     Timer timer;
     validate(cost,cfg);
     const int n = cost.size(), size = cfg.population_size;
@@ -41,14 +41,18 @@ Result genetic(const EdgeMatrix& cost, const SolverConfig& cfg, bool mixed) {
     };
 
     Population pop;
-    if (mixed) {
-        // 旋转版只用不同起点的旋转贪心做种子，最多占用四分之一的搜索时间。
+    if (init != Init::Random) {
         auto budget = cfg;
-        budget.time_limit *= 0.25;
+        // mixed 的图合并与贪心共用搜索计时。保留旧的纯贪心种子用于消融实验。
+        if (init == Init::Mixed) {
+            budget.time_limit = std::max(1e-12,cfg.time_limit*0.4);
+            add(pop,graph(cost,budget).layout);
+        }
+        budget.time_limit = cfg.time_limit * (init == Init::Mixed ? 0.5 : 0.25);
         std::vector<int> starts(4*n);
         std::iota(starts.begin(),starts.end(),0);
         std::shuffle(starts.begin(),starts.end(),rng);
-        const int seeds = std::min(4*n,std::max(1,size/5));
+        const int seeds = std::min({4*n,std::max(1,size/5),size-static_cast<int>(pop.size())});
         for (int k = 0; k < seeds && !timer.expired(budget); ++k) {
             auto p = fill(cost,budget,{starts[k]/4,starts[k]%4},timer);
             if (p.empty()) break;

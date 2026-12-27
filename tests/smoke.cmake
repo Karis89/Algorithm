@@ -55,7 +55,17 @@ list(LENGTH frames count)
 if(NOT metrics OR NOT header OR NOT count EQUAL 4)
     message(FATAL_ERROR "Expected rotation metadata and angles for generations 0..3")
 endif()
-foreach(options IN ITEMS "--rotate;--fixture;easy" "--rotate;--image;${dir}/six.ppm;--solver;graph"
+execute_process(COMMAND "${PROGRAM}" --rotate --image "${dir}/six.ppm" --solver graph
+    --out "${dir}/graph" RESULT_VARIABLE status)
+if(NOT status EQUAL 0 OR NOT EXISTS "${dir}/graph/aligned.ppm" OR NOT EXISTS "${dir}/graph/assembly.csv")
+    message(FATAL_ERROR "Rotation graph failed")
+endif()
+file(STRINGS "${dir}/graph/metrics.csv" graph_row REGEX "^image,.*fusion,graph,.*none,0,29,")
+if(NOT graph_row)
+    message(FATAL_ERROR "Missing rotation graph metadata")
+endif()
+foreach(options IN ITEMS "--rotate;--fixture;easy" "--rotate;--image;${dir}/six.ppm;--solver;ga"
+                         "--solver;region-ga;--init;greedy-mixed"
                          "--rotation-seed;12;--image;${dir}/six.ppm")
     execute_process(COMMAND "${PROGRAM}" ${options} --out "${dir}/invalid"
         RESULT_VARIABLE status ERROR_QUIET)

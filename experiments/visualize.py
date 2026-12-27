@@ -48,6 +48,12 @@ def create_replay(folder):
     if rotate:
         png(folder / "aligned.ppm")
     frames = [["打乱后", list(range(rows * cols)), []]]
+    if metrics["solver"] == "graph" and (folder / "assembly.csv").exists():
+        for step in read(folder, "assembly.csv"):
+            ids = list(map(int, step["layout"].split()))
+            count = len(ids) - ids.count(-1)
+            frames.append([f"基础合并 {int(step['merges'])} 次 · 最大区域 {count} 块",
+                           ids, list(map(int, step["rotation_deg"].split())), "region"])
     for frame in read(folder, "convergence.csv"):
         frames.append([f"第 {int(frame['generation'])} 代", list(map(int, frame["layout"].split())),
                        list(map(int, frame.get("rotation_deg", "").split()))])
@@ -58,7 +64,7 @@ def create_replay(folder):
                    [int(x.get("truth_rotation_deg", 0)) for x in layout]])
     solver = metrics["solver"]
     method = {"exhaustive": "穷举搜索", "greedy": "单起点贪心", "multi-greedy": "多起点贪心",
-              "ga": "遗传算法", "region-ga": "区域遗传算法"}.get(solver, "布局回放")
+              "ga": "遗传算法", "region-ga": "区域遗传算法", "graph": "图合并"}.get(solver, "布局回放")
     matcher = {"ssd": "颜色差", "gradient": "梯度预测", "fusion": "颜色差与梯度预测"}.get(
         metrics["matcher"], "图像匹配")
     message = {"demo": "演示模式 · 仅保留输入顺序", "fixture": "模拟代价 · 仅供调试",
@@ -130,6 +136,7 @@ function draw(id, layout, degrees=[], mark=false) {
   canvas.width=cols*s; canvas.height=rows*s;
   ctx.imageSmoothingEnabled=src>8;
   layout.forEach((p,i)=>{
+    if(p<0) return;
     const x=i%cols*s, y=Math.floor(i/cols)*s;
     const angle=degrees[i]||0;
     ctx.save();
@@ -158,6 +165,8 @@ function update() {
   if(i===last+1){
     frame=frames[frames.length-1];
     hint='这是评分用的参考排列。点击“最终输出”可返回算法的结果。';
+  }else if(frame && frame[3]==='region'){
+    hint='居中显示基础图合并时的最大区域。最终布局还会比较装箱和区域生长的结果。';
   }else if(greedy && i>0){
     const pos=i-1, sides=[];
     if(pos%cols) sides.push('左边的 '+result[pos-1]+' 号');
