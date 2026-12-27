@@ -9,6 +9,9 @@ int main() {
     expect_invalid([]{ CostMatrix(2).validate(); });
     auto sample = make_sample(2, 3, 17);
     CHECK(sample.truth == make_sample(2, 3, 17).truth);
+    CHECK(make_sample(1, 1, 0).truth == Layout{0});
+    for (int seed = 0; seed < 12; ++seed)
+        CHECK(make_sample(1, 2, seed).truth.front() == 1);
     const auto& t = sample.truth;
     for (auto level : {"easy", "normal", "hard", "flat"}) {
         auto c = fixture_costs(sample, level, 17);
@@ -26,5 +29,26 @@ int main() {
     CHECK(image.puzzle.piece_size == 2);
     CHECK(image.puzzle.pieces[image.truth[0]].pixels.front().r == 20);
     CHECK(image.puzzle.pieces[image.truth[5]].pixels.back().b == 145);
+    // 原图亮度是 20+10*x+25*y。逐个像素核查局部坐标，旋转或翻转都会失败。
+    for (int seed : {0, 17, 101}) {
+        const auto sample = load_ppm("data/samples/six.ppm", 2, 3, seed);
+        check_layout(sample.truth, 6);
+        for (int pos = 0; pos < 6; ++pos) {
+            const auto& tile = sample.puzzle.pieces[sample.truth[pos]];
+            CHECK(tile.id == sample.truth[pos] && tile.size == 2 && tile.pixels.size() == 4);
+            for (int y = 0; y < 2; ++y) {
+                for (int x = 0; x < 2; ++x) {
+                    const int value = 20 + 10 * (pos % 3 * 2 + x) + 25 * (pos / 3 * 2 + y);
+                    const auto p = tile.pixels[y * 2 + x];
+                    CHECK(p.r == value && p.g == value && p.b == value);
+                }
+            }
+        }
+    }
+    // 6×4 像素虽然能分成 2 行 2 列，但那样每块是 3×2，必须拒绝。
+    bool rejected = false;
+    try { load_ppm("data/samples/six.ppm", 2, 2, 17); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
     expect_invalid([&]{ calculate_cost(t, cost, 1, 5); });
 }

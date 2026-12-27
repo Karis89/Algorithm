@@ -5,7 +5,7 @@
 
 namespace {
 void help() {
-    std::cout << R"(JigsawSolver - C++17 coursework scaffold
+    std::cout << R"(JigsawSolver - fixed-orientation square tiles
   --fixture easy|normal|hard|flat   synthetic costs (default easy)
   --image FILE.ppm                 real pixels, overrides default fixture
   --matcher ssd|gradient|fusion     image only (default ssd)
@@ -14,7 +14,8 @@ void help() {
   --shuffle-seed 17 --seed 42      data seed and independent solver seed
   --population 40 --generations 50 --mutation 0.05 --lambda 0.5 --time-limit 5
   --out results/demo               choose an empty directory for each run
-Only demo is ready. It preserves input order. Algorithms are student TODOs.
+Use --image FILE.ppm --matcher fusion --solver multi-greedy to solve from pixels.
+Exhaustive search supports at most 9 tiles. Demo keeps input order. GA is pending.
 )";
 }
 

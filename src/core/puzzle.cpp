@@ -1,4 +1,5 @@
 #include "core/puzzle.h"
+#include <algorithm>
 #include <fstream>
 #include <random>
 #include <stdexcept>
@@ -28,13 +29,14 @@ Sample split(const std::vector<Pixel>& image, int rows, int cols, int side, std:
     const int n = checked_count(rows, cols);
     Layout truth(n);
     for (int i = 0; i < n; ++i) truth[i] = i;
+    // Fisher-Yates 只打乱编号。truth[原图位置] = 乱序编号，留给独立评分器。
     std::mt19937 rng(seed);
-    for (int i = n - 1; i > 0; --i) {
-        const int j = std::uniform_int_distribution<int>(0, i)(rng);
-        const int tmp = truth[i];
-        truth[i] = truth[j];
-        truth[j] = tmp;
-    }
+    do {
+        for (int i = n - 1; i > 0; --i) {
+            const int j = std::uniform_int_distribution<int>(0, i)(rng);
+            std::swap(truth[i], truth[j]);
+        }
+    } while (n > 1 && std::is_sorted(truth.begin(), truth.end())); // 整体未变就重抽
     Puzzle puzzle{rows, cols, side, std::vector<Piece>(n)};
     for (int pos = 0; pos < n; ++pos) {
         const int id = truth[pos];
@@ -42,8 +44,11 @@ Sample split(const std::vector<Pixel>& image, int rows, int cols, int side, std:
         tile.id = id;
         tile.size = side;
         tile.pixels.reserve(side * side);
+        // 先找到方块的左上角。逐行原样复制，块内 (x,y) 不交换也不翻转。
+        const int x0 = (pos % cols) * side;
+        const int y0 = (pos / cols) * side;
         for (int y = 0; y < side; ++y) {
-            const int offset = ((pos / cols) * side + y) * (cols * side) + pos % cols * side;
+            const int offset = (y0 + y) * (cols * side) + x0;
             for (int x = 0; x < side; ++x) tile.pixels.push_back(image[offset + x]);
         }
     }
